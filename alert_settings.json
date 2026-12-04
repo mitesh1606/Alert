@@ -1,0 +1,11 @@
+{
+  "min_strength": 2,
+  "quiet_hours": {
+    "enabled": false,
+    "start": "22:00",
+    "end": "07:00",
+    "except_strength": 3
+  },
+  "reminders": true,
+  "remind_all": false
+}

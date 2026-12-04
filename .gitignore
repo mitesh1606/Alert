@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+*.env
+.env.txt
+__pycache__/
+*.pyc
+schedule.json
+*.key
+*.pem

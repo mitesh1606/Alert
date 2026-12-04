@@ -1,0 +1,6 @@
+# Your stocks, one per line (company name as news writes it). Lines starting with # are ignored.
+# These get their own search every run, so they are not missed, and bad news about them also alerts you.
+# Example:
+# Tata Motors
+# Reliance Industries
+# Infosys

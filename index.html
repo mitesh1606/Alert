@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1a7f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Stock News</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--side:#fff;--card:#fff;--tx:#1b1f24;--mu:#6b7280;--bd:#e3e6ea;--ac:#1f3a5f;--acl:#e8eef7;--gd:#1d7a46;--gdl:#e6f4ec;--bad:#b3261e;--badl:#fcebea;--ne:#c3c8cf}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{flex:none;background:#fff;border-bottom:1px solid var(--bd);padding:10px 18px;max-height:75dvh;overflow-y:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1.35rem;margin:0}
+#st,#runinfo{color:var(--mu);font-size:.78rem;margin-top:2px}
+#runinfo b{color:var(--tx);font-weight:600}
+.actions{display:flex;gap:8px}
+.btn{border:1px solid var(--bd);background:#fff;color:var(--tx);border-radius:8px;padding:8px 14px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn:disabled{opacity:.55;cursor:default}
+#panel{margin-top:10px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:#fafbfc}
+#panel h4{margin:0 0 8px;font-size:.9rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+select,#times{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:inherit;font-size:.9rem;background:#fff;color:var(--tx)}
+#times{width:260px;max-width:100%}
+.hint{color:var(--mu);font-size:.78rem}
+#msg{font-size:.82rem;margin-top:6px}
+#msg.err{color:var(--bad)}#msg.ok{color:var(--gd)}
+#nosrv{color:var(--mu);font-size:.82rem}
+#nosrv code{background:#eef0f3;padding:1px 5px;border-radius:4px}
+details{margin-top:10px}summary{cursor:pointer;font-size:.82rem;color:var(--mu)}
+#log{background:#10151c;color:#d8dee9;border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;max-height:200px;overflow:auto;white-space:pre-wrap;margin:6px 0 0}
+.wrap{flex:1;min-height:0;display:flex}
+nav{flex:none;width:215px;height:100%;overflow-y:auto;background:var(--side);border-right:1px solid var(--bd);padding:12px 8px}
+nav h3{margin:14px 10px 4px;font-size:.68rem;letter-spacing:1px;text-transform:uppercase;color:var(--mu)}
+nav h3:first-child{margin-top:2px}
+nav button{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;border:0;border-radius:8px;background:none;color:var(--tx);padding:9px 10px;font:inherit;font-size:.9rem;cursor:pointer;margin:1px 0}
+nav button:hover{background:var(--bg)}
+nav button.on{background:var(--acl);font-weight:700;color:var(--ac)}
+nav .n{font-size:.72rem;color:var(--mu);font-weight:600;background:var(--bg);border-radius:10px;padding:0 7px}
+nav button.on .n{background:#fff}
+main{flex:1;min-width:0;height:100%;overflow-y:auto;padding:16px 20px 30px}
+.inner{max-width:none;margin:0}
+#h2{font-size:1.1rem;margin:0 0 10px}
+#f{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);font:inherit;font-size:.9rem;margin-bottom:6px}
+.item{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--ne);border-radius:10px;padding:12px 14px;margin:10px 0}
+.item.good{border-left-color:var(--gd)}.item.bad{border-left-color:var(--bad)}
+.co{font-weight:700;color:var(--ac);font-size:.95rem;margin-bottom:1px}
+.item a{color:var(--tx);text-decoration:none;font-size:1rem;font-weight:600}
+.item a:hover{text-decoration:underline}
+.why{margin-top:5px;color:#3d4550;font-size:.92rem}
+.when{margin-top:8px;font-size:.78rem;color:var(--tx);font-weight:600}
+.when span{color:var(--mu);font-weight:400}
+.meta{color:var(--mu);font-size:.75rem;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{padding:1px 8px;border:1px solid var(--bd);border-radius:10px;font-size:.72rem;background:#fff}
+.tag.good{color:var(--gd);background:var(--gdl);border-color:var(--gdl)}.tag.bad{color:var(--bad);background:var(--badl);border-color:var(--badl)}
+.tag.new{background:var(--ac);color:#fff;border-color:var(--ac)}.tag.mine{color:var(--ac);background:var(--acl);border-color:var(--acl)}
+.stock{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.stock:hover{border-color:var(--ac)}
+.stock .nm{font-weight:700}
+.stock .s{color:var(--mu);font-size:.75rem;margin-top:2px}
+.stock .c{font-size:.82rem;text-align:right}
+.g{color:var(--gd);font-weight:700}.b{color:var(--bad);font-weight:700}.z{color:var(--mu)}
+.px{margin-top:6px;font-size:.82rem;color:#3d4550}.px b{font-weight:700}
+.ev{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--ac);border-radius:10px;padding:12px 14px;margin:8px 0}
+.ev.mine{background:var(--acl)}.ev .nm{font-weight:700}.ev .s{color:var(--mu);font-size:.78rem;margin-top:2px}.ev .c{font-size:.82rem;text-align:right;font-weight:600;white-space:nowrap}
+.warn{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:.85rem;background:var(--badl)}
+.note{color:var(--mu);font-size:.76rem;margin-top:18px;border-top:1px solid var(--bd);padding-top:10px}
+@media (max-width:700px){
+  header{padding:8px 12px}
+  .wrap{flex-direction:column}
+  nav{width:100%;height:auto;flex:none;display:flex;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--bd);padding:6px;gap:4px}
+  nav h3{display:none}
+  nav button{width:auto;white-space:nowrap;flex:none;border:1px solid var(--bd)}
+  main{padding:10px 12px 30px}
+}
+</style></head><body>
+<header>
+ <div class="top">
+  <div><h1>Stock News</h1><div id="st">Loading…</div><div id="runinfo"></div></div>
+  <div class="actions">
+   <button id="run" class="btn primary" disabled>▶ Run now</button>
+   <button id="schBtn" class="btn">⏱ Auto run</button>
+  </div>
+ </div>
+ <section id="panel" hidden>
+  <div id="nosrv" hidden>Run now and Auto run need the small local app. Close this page, open a terminal in this folder, run <code>python server.py</code>, then open <code>http://localhost:8000</code>. (On GitHub the job runs by itself on weekdays, 7:05–8:15 AM and around 1 PM IST.)</div>
+  <div id="ctl">
+   <h4>Run automatically</h4>
+   <div class="row">
+    <select id="mode">
+     <option value="off">Off (only when I press Run now)</option>
+     <option value="interval">Every few minutes</option>
+     <option value="times">At fixed times every day</option>
+    </select>
+    <select id="mins">
+     <option value="1">every 1 min</option><option value="2">every 2 min</option><option value="5">every 5 min</option>
+     <option value="10">every 10 min</option><option value="15">every 15 min</option><option value="30">every 30 min</option>
+     <option value="60">every 1 hour</option><option value="120">every 2 hours</option>
+    </select>
+    <input id="times" placeholder="09:30, 13:00, 16:45">
+    <button id="save" class="btn">Save</button>
+   </div>
+   <div class="hint" id="timehint" hidden>Use 24-hour time, India time (IST). Separate with commas.</div>
+   <div class="hint">Auto run works while the local app (python server.py) is open on your computer.</div>
+   <div id="msg"></div>
+   <details><summary>Last run details</summary><pre id="log">Nothing yet.</pre></details>
+  </div>
+ </section>
+</header>
+<div class="wrap">
+<nav>
+ <h3>Period</h3>
+ <button data-r="1">Last 1 day</button>
+ <button data-r="3" class="on">Last 3 days</button>
+ <h3>News</h3>
+ <button data-v="all" class="on">All news <span class="n"></span></button>
+ <button data-v="good">Good news <span class="n"></span></button>
+ <button data-v="bad">Bad news <span class="n"></span></button>
+ <button data-v="off">Official filings <span class="n"></span></button>
+ <button data-v="mine">My stocks <span class="n"></span></button>
+ <button data-v="rum">Unconfirmed <span class="n"></span></button>
+ <h3>Upcoming</h3>
+ <button data-v="events">Events <span class="n"></span></button>
+ <h3>Companies</h3>
+ <button data-v="stocks">Stocks <span class="n"></span></button>
+</nav>
+<main id="main"><div class="inner">
+<div id="warn"></div>
+<h2 id="h2"></h2>
+<input id="f" placeholder="Search a company or word">
+<div id="gnote" class="hint" hidden style="margin:2px 0 6px"></div>
+<div id="feed"></div>
+<p class="note">All times are Indian Standard Time (IST). News comes from official NSE and BSE filings, Google News, Economic Times, Moneycontrol and Business Standard. Each story is read by an AI (Claude), which says if it looks good or bad for the company and explains it simply. Stories marked Unconfirmed are rumours or unconfirmed reports. The AI sees only the headline (and a short detail for filings), so it can be wrong. Read the full story and check the price before you decide anything. This is not financial advice.</p>
+</div></main></div>
+<script>
+var $=function(i){return document.getElementById(i)},range=3,view="all",data=null;
+var KEY="lsn_seen",last=+(localStorage.getItem(KEY)||0);
+var TITLES={all:"All news",good:"Good news",bad:"Bad news",off:"Official filings",mine:"My stocks",rum:"Unconfirmed",events:"Upcoming events",stocks:"Stocks"};
+var FMT=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true});
+function ist(t){return FMT.format(new Date(t*1000)).replace(",","").replace(/\b(am|pm)\b/i,function(m){return m.toUpperCase()})+" IST"}
+function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function ago(t){var m=Math.round((Date.now()/1000-t)/60);if(m<60)return Math.max(m,1)+" min ago";if(m<1440)return Math.round(m/60)+" h ago";return Math.round(m/1440)+" d ago"}
+function nameOf(i){return i.co||i.stock||""}
+function noCode(t){return t.replace(/\s*\(\d{4,7}\)\s*$/,"")}
+function inRange(i){return i.d>=Date.now()/1000-range*86400}
+// The same filing is often posted once per scrip code. Show it only once.
+function uniq(items){
+  var seen={};
+  return items.filter(function(i){
+    var s=noCode(i.t).toLowerCase()+"|"+Math.floor(i.d/60)+"|"+(i.why||"");
+    if(seen[s])return false;seen[s]=1;return true;
+  });
+}
+function inView(i,v){
+  if(v==="good")return i.tag==="good"&&i.cert!=="rumour"&&(!i.ai||i.str>=2||!!i.stock);
+  if(v==="bad")return i.tag===v;
+  if(v==="off")return !!i.off;
+  if(v==="mine")return !!i.stock;
+  if(v==="rum")return i.cert==="rumour";
+  return true;
+}
+function matches(i){
+  var q=$("f").value.trim().toLowerCase();
+  return !q||(i.t+" "+nameOf(i)+" "+(i.why||"")).toLowerCase().indexOf(q)>=0;
+}
+function counts(){
+  if(!data)return;
+  var c={all:0,good:0,bad:0,off:0,mine:0,rum:0,events:upcoming().length},names={};
+  data.items.forEach(function(i){
+    if(!inRange(i))return;
+    c.all++;["good","bad","off","mine","rum"].forEach(function(v){if(inView(i,v))c[v]++});
+    if(nameOf(i))names[nameOf(i).toLowerCase()]=1;
+  });
+  c.stocks=Object.keys(names).length;
+  document.querySelectorAll("nav [data-v]").forEach(function(b){b.querySelector(".n").textContent=c[b.dataset.v]})
+}
+function renderNews(f){
+  var n=0;
+  data.items.forEach(function(i){
+    if(!inRange(i)||!inView(i,view)||!matches(i))return;n++;
+    var d=mk("div","item "+(i.tag||"")),nm=nameOf(i);
+    if(nm&&noCode(i.t).toLowerCase().indexOf(nm.toLowerCase())!==0)d.appendChild(mk("div","co",nm));
+    var a=mk("a",null,i.t);a.href=/^https:\/\//.test(i.l)?i.l:"#";a.target="_blank";a.rel="noopener noreferrer";
+    d.appendChild(a);
+    if(i.why)d.appendChild(mk("div","why",i.why));
+    if(i.px)d.appendChild(pxLine(i.px));
+    var w=mk("div","when",ist(i.d));w.appendChild(mk("span",null,"  ·  "+ago(i.d)+(i.ax?"  ·  first seen here (the exchange gave no time)":"")));d.appendChild(w);
+    var m=mk("div","meta");
+    if(i.d>last)m.appendChild(mk("span","tag new","NEW"));
+    if(i.tag){var sx=i.ai?(i.str>=3?" · Big":i.str===2?" · Medium":" · Small"):"";m.appendChild(mk("span","tag "+i.tag,(i.tag==="good"?"Good":"Bad")+sx))}
+    else if(i.ai)m.appendChild(mk("span","tag","Neutral"));
+    if(i.off)m.appendChild(mk("span","tag mine","Official filing"));
+    if(i.stock)m.appendChild(mk("span","tag mine","My stock"));
+    if(i.cert==="rumour")m.appendChild(mk("span","tag bad","Unconfirmed"));
+    if(i.s)m.appendChild(mk("span",null,"Source: "+i.s));
+    if(i.also&&i.also.length)m.appendChild(mk("span",null,"Also reported by: "+i.also.join(", ")));
+    d.appendChild(m);f.appendChild(d);
+  });
+  if(!n)f.appendChild(mk("p","note",view==="good"?"No confirmed, meaningful good news in this period.":"No stories here for this period."));
+  return n;
+}
+function pxLine(px){
+  var d=mk("div","px"),t="\u20b9"+px.p.toLocaleString("en-IN")+" ("+(px.chg>0?"+":"")+px.chg.toFixed(1)+"%)";
+  if(px.vol)t+=" \u00b7 volume "+px.vol.toFixed(1)+"\u00d7 average";
+  d.appendChild(mk("span",null,t+"  "));
+  var r={agree:["tag good","Price agrees"],against:["tag bad","Price disagrees"],flat:["tag","No clear price reaction"]}[px.r];
+  if(r)d.appendChild(mk("span",r[0],r[1]));
+  d.appendChild(mk("span","hint","  "+px.sym+" \u00b7 price "+ago(px.got)+" (may be ~15 min delayed)"));
+  return d;
+}
+function todayIST(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date())}
+function upcoming(){
+  if(!data||!data.events)return [];
+  var t=todayIST();return data.events.filter(function(e){return e.date>=t});
+}
+function dayWord(ds){
+  var n=Math.round((new Date(ds+"T00:00:00Z")-new Date(todayIST()+"T00:00:00Z"))/86400000);
+  return n===0?"Today":n===1?"Tomorrow":"in "+n+" days";
+}
+function renderEvents(f){
+  var list=upcoming().filter(function(e){var q=$("f").value.trim().toLowerCase();return !q||(e.co+" "+e.kind).toLowerCase().indexOf(q)>=0});
+  if(!list.length){f.appendChild(mk("p","note","No upcoming board meetings, results or dividend dates found yet. They appear when NSE/BSE post a notice with a clear date."));return 0}
+  list.forEach(function(e){
+    var d=mk("div","ev"+(e.stock?" mine":"")),l=mk("div"),a=mk("a","nm",e.co+(e.stock?"  \u2605":""));
+    a.style.color="inherit";a.style.textDecoration="none";a.href=/^https:\/\//.test(e.l)?e.l:"#";a.target="_blank";a.rel="noopener noreferrer";
+    l.appendChild(a);l.appendChild(mk("div","s",e.kind+(e.s?" \u00b7 "+e.s:"")));
+    var r=mk("div","c",dayWord(e.date));
+    r.appendChild(mk("div","hint",new Date(e.date+"T00:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"})));
+    d.appendChild(l);d.appendChild(r);f.appendChild(d);
+  });
+  return list.length;
+}
+function renderStocks(f){
+  var g={};
+  data.items.forEach(function(i){
+    var n=nameOf(i);if(!n||!inRange(i)||!matches(i))return;
+    var k=n.toLowerCase(),o=g[k]||(g[k]={name:n,good:0,bad:0,neu:0,last:0,my:false});
+    if(i.tag==="good")o.good++;else if(i.tag==="bad")o.bad++;else o.neu++;
+    if(i.d>o.last)o.last=i.d;
+    if(i.stock)o.my=true;
+  });
+  var list=Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return b.last-a.last});
+  if(!list.length){f.appendChild(mk("p","note","No companies found yet. Companies appear after the AI reads the stories."));return 0}
+  list.forEach(function(o){
+    var d=mk("div","stock"),l=mk("div");
+    l.appendChild(mk("div","nm",o.name+(o.my?"  ★":"")));
+    l.appendChild(mk("div","s","Latest: "+ist(o.last)));
+    var r=mk("div","c");
+    r.appendChild(mk("div","g",o.good+" good"));r.appendChild(mk("div","b",o.bad+" bad"));r.appendChild(mk("div","z",o.neu+" neutral"));
+    d.appendChild(l);d.appendChild(r);
+    d.onclick=function(){$("f").value=o.name;setView("all")};
+    f.appendChild(d);
+  });
+  return list.length;
+}
+function render(){
+  counts();
+  var f=$("feed");f.innerHTML="";
+  var gn=$("gnote");if(gn){gn.hidden=view!=="good"||!data;gn.textContent=data&&!data.ai?"AI is off, so this list is only a rough keyword guess. Add your ANTHROPIC_API_KEY to the .env file for accurate judgement.":"Only meaningful good news is shown: confirmed (not a rumour), medium or big, or about one of your stocks. Small items are still in All news."}
+  var n=0;if(data)n=view==="stocks"?renderStocks(f):view==="events"?renderEvents(f):renderNews(f);
+  $("h2").textContent=view==="events"?TITLES[view]+(data?" ("+n+" coming up)":""):TITLES[view]+" · Last "+(range===1?"1 day":range+" days")+(data?" ("+n+(view==="stocks"?" companies)":" stories)"):"");
+}
+function setView(v){view=v;document.querySelectorAll("nav [data-v]").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});render();$("main").scrollTop=0}
+function setRange(r){range=r;document.querySelectorAll("nav [data-r]").forEach(function(b){b.classList.toggle("on",+b.dataset.r===r)});render()}
+async function load(){
+  try{
+    var r=await fetch("news.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw 0;
+    data=await r.json();
+    data.items=uniq(data.items);
+    var hl=data.health||{},mins=Math.round((Date.now()/1000-data.updated)/60);
+    $("st").textContent="News updated "+ist(data.updated)+" ("+ago(data.updated)+") · "+data.items.length+" stories"+(data.ai?"":" · AI is off")+(hl.total?" · sources "+hl.ok+"/"+hl.total:"");
+    $("warn").innerHTML="";
+    if(mins>(ghRunUrl()?4500:30)&&!(srv&&sched&&sched.mode!=="off"))$("warn").appendChild(mk("div","warn","Updates look delayed: the last update was "+mins+" minutes ago."));
+    else if(hl.official_total&&hl.official_ok===0)$("warn").appendChild(mk("div","warn","Official NSE/BSE feeds are not loading right now, so official filings may be missing. News feeds still work."));
+    render();
+    try{localStorage.setItem(KEY,String(data.updated))}catch(e){}
+  }catch(e){$("st").textContent="No data yet. Press Run now (or run stock_alerts.py once), then reload this page."}
+}
+
+/* ---- Run now + Auto run (needs python server.py) ---- */
+var srv=false,sched=null,wasRunning=false,formReady=false;
+function showStatus(s){
+  srv=true;sched=s.schedule;
+  $("nosrv").hidden=true;$("ctl").hidden=false;
+  var rb=$("run");rb.disabled=s.running;rb.textContent=s.running?"⏳ Running…":"▶ Run now";
+  var info=$("runinfo");info.textContent="";
+  if(s.running)info.appendChild(mk("span",null,"Checking news now…"));
+  else if(s.finished){var ok=s.code===0;info.appendChild(mk("span",null,"Last run: "+ist(s.finished)+(ok?" · done":" · had a problem (open Auto run > Last run details)")+" · "))}
+  var nx=s.schedule.mode==="off"?"Auto run is off":s.next?"Next auto run: "+ist(s.next):"";
+  info.appendChild(mk("b",null,nx));
+  $("log").textContent=s.output.length?s.output.join("\n"):"Nothing yet.";
+  if(!formReady){formReady=true;fillForm(s.schedule)}
+  if(wasRunning&&!s.running)load();
+  wasRunning=s.running;
+}
+function fillForm(c){
+  $("mode").value=c.mode;
+  if(c.mode==="interval")$("mins").value=String(c.minutes);
+  $("times").value=(c.times||[]).join(", ");
+  modeUI();
+}
+function modeUI(){
+  var m=$("mode").value;
+  $("mins").hidden=m!=="interval";$("times").hidden=m!=="times";$("timehint").hidden=m!=="times";
+}
+var RUN_URL=""; /* optional: paste your Stock Runner (Render) link here so Run now opens it */
+function ghRunUrl(){
+  var m=location.hostname.match(/^(.+)\.github\.io$/),repo=location.pathname.split("/")[1];
+  return m&&repo?"https://github.com/"+m[1]+"/"+repo+"/actions/workflows/alerts.yml":"";
+}
+function noServer(){
+  var g=ghRunUrl();
+  if(g){
+    /* Hosted on GitHub Pages: Run now opens the GitHub Actions page (safe: no token or key is ever stored in this page) */
+    srv=false;var rb=$("run");rb.disabled=false;rb.textContent="▶ Run now";
+    rb.onclick=function(){window.open(RUN_URL||g,"_blank")};
+    var sb=$("schBtn");if(sb)sb.hidden=true;
+    $("runinfo").textContent="Auto runs on weekdays: 7:05–8:15 AM and around 1 PM (IST). Run now: tap the button, then Run workflow.";
+    $("nosrv").hidden=true;$("ctl").hidden=true;
+    return;
+  }
+  srv=false;$("run").disabled=true;$("run").textContent="▶ Run now";
+  $("runinfo").textContent="Run now / Auto run: start python server.py to use them.";
+  $("nosrv").hidden=false;$("ctl").hidden=true;
+}
+async function poll(){
+  try{
+    var r=await fetch("/api/status",{cache:"no-store"});
+    if(!r.ok)throw 0;
+    showStatus(await r.json());
+  }catch(e){noServer()}
+}
+async function post(url,body){
+  var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  var j=await r.json().catch(function(){return{}});
+  if(!r.ok)throw new Error(j.error||"Something went wrong.");
+  return j;
+}
+$("run").onclick=async function(){
+  $("run").disabled=true;
+  try{await post("/api/run")}catch(e){}
+  poll();
+};
+$("schBtn").onclick=function(){$("panel").hidden=!$("panel").hidden};
+$("mode").onchange=modeUI;
+$("save").onclick=async function(){
+  var m=$("msg");m.className="";m.textContent="Saving…";
+  try{
+    var s=await post("/api/schedule",{mode:$("mode").value,minutes:+$("mins").value,times:$("times").value});
+    m.className="ok";m.textContent="Saved.";showStatus(s);
+  }catch(e){m.className="err";m.textContent=e.message}
+};
+
+$("f").addEventListener("input",render);
+document.querySelectorAll("nav [data-v]").forEach(function(b){b.onclick=function(){setView(b.dataset.v)}});
+document.querySelectorAll("nav [data-r]").forEach(function(b){b.onclick=function(){setRange(+b.dataset.r)}});
+render();poll();load();setInterval(load,60000);setInterval(poll,4000);
+</script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body></html>

@@ -1,0 +1,35 @@
+name: stock-alerts
+on:
+  schedule:
+    # GitHub cron is in UTC. India time (IST) = UTC + 5:30. Weekdays only (Mon-Fri).
+    # Morning: every 10 min from 7:05 to 8:15 AM IST, so fresh results are ready before 8:30 AM
+    - cron: "35,45,55 1 * * 1-5"   # 07:05, 07:15, 07:25 IST
+    - cron: "5,15,25,35,45 2 * * 1-5"   # 07:35 ... 08:15 IST
+    # Around 1 PM IST (12:45 and 13:05)
+    - cron: "15,35 7 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stock-alerts
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check for news and notify
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EXPLAIN_LANGUAGE: simple English
+        run: python stock_alerts.py
+      - name: Save state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in seen.json news.json health.json symbols.json symbols_master.json alert_settings.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet || (git commit -m "update seen" && git push)
