@@ -78,6 +78,14 @@ main{flex:1;min-width:0;height:100%;overflow-y:auto;padding:16px 20px 30px}
   nav button{width:auto;white-space:nowrap;flex:none;border:1px solid var(--bd)}
   main{padding:10px 12px 30px}
 }
+#pa{display:none}
+@media print{
+ html,body{height:auto!important;overflow:visible!important;display:block!important;background:#fff!important;color:#000!important}
+ body>*:not(#pa){display:none!important}
+ #pa{display:block!important;font-size:11pt;line-height:1.4}
+ #pa .s{margin:0 0 12px;break-inside:avoid}
+ #pa a{color:#036;font-size:8pt;word-break:break-all}
+}
 </style></head><body>
 <header>
  <div class="top">
@@ -118,12 +126,14 @@ main{flex:1;min-width:0;height:100%;overflow-y:auto;padding:16px 20px 30px}
  <button data-r="1">Last 1 day</button>
  <button data-r="3" class="on">Last 3 days</button>
  <h3>News</h3>
+ <button data-v="top">Top 3 today <span class="n"></span></button>
  <button data-v="all" class="on">All news <span class="n"></span></button>
  <button data-v="good">Good news <span class="n"></span></button>
  <button data-v="bad">Bad news <span class="n"></span></button>
  <button data-v="off">Official filings <span class="n"></span></button>
  <button data-v="mine">My stocks <span class="n"></span></button>
  <button data-v="rum">Unconfirmed <span class="n"></span></button>
+ <button id="pdfBtn">⬇ Download PDF</button>
  <h3>Upcoming</h3>
  <button data-v="events">Events <span class="n"></span></button>
  <h3>Companies</h3>
@@ -140,7 +150,7 @@ main{flex:1;min-width:0;height:100%;overflow-y:auto;padding:16px 20px 30px}
 <script>
 var $=function(i){return document.getElementById(i)},range=3,view="all",data=null;
 var KEY="lsn_seen",last=+(localStorage.getItem(KEY)||0);
-var TITLES={all:"All news",good:"Good news",bad:"Bad news",off:"Official filings",mine:"My stocks",rum:"Unconfirmed",events:"Upcoming events",stocks:"Stocks"};
+var TITLES={top:"Top 3 today",all:"All news",good:"Good news",bad:"Bad news",off:"Official filings",mine:"My stocks",rum:"Unconfirmed",events:"Upcoming events",stocks:"Stocks"};
 var FMT=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true});
 function ist(t){return FMT.format(new Date(t*1000)).replace(",","").replace(/\b(am|pm)\b/i,function(m){return m.toUpperCase()})+" IST"}
 function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -156,8 +166,9 @@ function uniq(items){
     if(seen[s])return false;seen[s]=1;return true;
   });
 }
+function unsure(i){return !i.dv&&[i.s||""].concat(i.also||[]).every(function(n){return /scanx/i.test(n)})}
 function inView(i,v){
-  if(v==="good")return i.tag==="good"&&i.cert!=="rumour"&&(!i.ai||i.str>=2||!!i.stock);
+  if(v==="good")return !unsure(i)&&i.tag==="good"&&i.cert!=="rumour"&&(!i.ai||i.str>=2||!!i.stock);
   if(v==="bad")return i.tag===v;
   if(v==="off")return !!i.off;
   if(v==="mine")return !!i.stock;
@@ -168,9 +179,36 @@ function matches(i){
   var q=$("f").value.trim().toLowerCase();
   return !q||(i.t+" "+nameOf(i)+" "+(i.why||"")).toLowerCase().indexOf(q)>=0;
 }
+// Top 3: only confirmed, AI-read, medium or big good news. One story per company.
+function score(i){
+  if(i.tag!=="good"||!i.ai||i.cert==="rumour"||unsure(i)||!(i.str>=2)||!nameOf(i)||(i.px&&i.px.r==="against"))return null;
+  var s=0,w=[];
+  function add(n,t){s+=n;w.push(t+" +"+n)}
+  add(i.str>=3?40:25,i.str>=3?"Big news":"Medium news");
+  if(i.off)add(20,"Official filing");
+  if(i.px&&i.px.r==="agree")add(20,"Price agrees");
+  else if(i.px&&i.px.r==="flat")add(5,"Price flat");
+  if(i.px&&i.px.vol>=1.5)add(15,"High volume");
+  return s>=45?{i:i,s:s,w:w}:null;
+}
+function top3(){
+  if(!data)return [];
+  // AI picks from the last run; the point score below is only the backup
+  var t=data.top;
+  if(t&&Date.now()/1000-t.at<86400)return t.picks.map(function(p){
+    var i=data.items.filter(function(x){return x.l===p.l})[0];
+    return i&&!unsure(i)?{i:i,reason:p.reason}:null;
+  }).filter(Boolean);
+  var monday=new Date().toLocaleDateString("en-US",{timeZone:"Asia/Kolkata",weekday:"short"})==="Mon";
+  var from=Date.now()/1000-(monday?72:24)*3600,seen={};
+  return data.items.filter(function(i){return i.d>=from}).map(score).filter(Boolean)
+    .sort(function(a,b){return b.s-a.s||b.i.d-a.i.d})
+    .filter(function(x){var k=(x.i.px&&x.i.px.sym)||nameOf(x.i).toLowerCase().replace(/\b(ltd|limited)\b|\W/g,"");if(seen[k])return false;seen[k]=1;return true})
+    .slice(0,3);
+}
 function counts(){
   if(!data)return;
-  var c={all:0,good:0,bad:0,off:0,mine:0,rum:0,events:upcoming().length},names={};
+  var c={all:0,good:0,bad:0,off:0,mine:0,rum:0,events:upcoming().length,top:top3().length},names={};
   data.items.forEach(function(i){
     if(!inRange(i))return;
     c.all++;["good","bad","off","mine","rum"].forEach(function(v){if(inView(i,v))c[v]++});
@@ -181,17 +219,20 @@ function counts(){
 }
 function renderNews(f){
   var n=0;
-  data.items.forEach(function(i){
-    if(!inRange(i)||!inView(i,view)||!matches(i))return;n++;
+  var picks=view==="top"?top3():null;
+  (picks?picks.map(function(x){return x.i}):data.items).forEach(function(i){
+    if((!picks&&(!inRange(i)||!inView(i,view)))||!matches(i))return;n++;
     var d=mk("div","item "+(i.tag||"")),nm=nameOf(i);
     if(nm&&noCode(i.t).toLowerCase().indexOf(nm.toLowerCase())!==0)d.appendChild(mk("div","co",nm));
     var a=mk("a",null,i.t);a.href=/^https:\/\//.test(i.l)?i.l:"#";a.target="_blank";a.rel="noopener noreferrer";
     d.appendChild(a);
+    if(picks){var x=picks.filter(function(p){return p.i===i})[0];d.appendChild(mk("div","hint","#"+(picks.indexOf(x)+1)+" \u00b7 "+(x.reason!=null?"AI pick: "+x.reason:"Score "+x.s+": "+x.w.join(", "))+(i.px?"":" \u00b7 price not checked")))}
     if(i.why)d.appendChild(mk("div","why",i.why));
     if(i.px)d.appendChild(pxLine(i.px));
     var w=mk("div","when",ist(i.d));w.appendChild(mk("span",null,"  ·  "+ago(i.d)+(i.ax?"  ·  first seen here (the exchange gave no time)":"")));d.appendChild(w);
     var m=mk("div","meta");
-    if(i.d>last)m.appendChild(mk("span","tag new","NEW"));
+    if(unsure(i))m.appendChild(mk("span","tag bad","Date not verified"));
+    else if(i.d>last)m.appendChild(mk("span","tag new","NEW"));
     if(i.tag){var sx=i.ai?(i.str>=3?" · Big":i.str===2?" · Medium":" · Small"):"";m.appendChild(mk("span","tag "+i.tag,(i.tag==="good"?"Good":"Bad")+sx))}
     else if(i.ai)m.appendChild(mk("span","tag","Neutral"));
     if(i.off)m.appendChild(mk("span","tag mine","Official filing"));
@@ -201,7 +242,7 @@ function renderNews(f){
     if(i.also&&i.also.length)m.appendChild(mk("span",null,"Also reported by: "+i.also.join(", ")));
     d.appendChild(m);f.appendChild(d);
   });
-  if(!n)f.appendChild(mk("p","note",view==="good"?"No confirmed, meaningful good news in this period.":"No stories here for this period."));
+  if(!n)f.appendChild(mk("p","note",view==="top"?"Nothing qualifies right now. It is fine to skip a day.":view==="good"?"No confirmed, meaningful good news in this period.":"No stories here for this period."));
   return n;
 }
 function pxLine(px){
@@ -262,8 +303,9 @@ function render(){
   counts();
   var f=$("feed");f.innerHTML="";
   var gn=$("gnote");if(gn){gn.hidden=view!=="good"||!data;gn.textContent=data&&!data.ai?"AI is off, so this list is only a rough keyword guess. Add your ANTHROPIC_API_KEY to the .env file for accurate judgement.":"Only meaningful good news is shown: confirmed (not a rumour), medium or big, or about one of your stocks. Small items are still in All news."}
+  if(gn&&view==="top"&&data){gn.hidden=false;gn.textContent=data.ai?(data.top&&Date.now()/1000-data.top.at<86400?"AI picks made "+ago(data.top.at)+".":"Ranked by points (no recent AI picks).")+" This is a guess about market reaction, not a prediction. Check today's move before acting. All other good news is under Good news.":"Top 3 needs the AI to be on."}
   var n=0;if(data)n=view==="stocks"?renderStocks(f):view==="events"?renderEvents(f):renderNews(f);
-  $("h2").textContent=view==="events"?TITLES[view]+(data?" ("+n+" coming up)":""):TITLES[view]+" · Last "+(range===1?"1 day":range+" days")+(data?" ("+n+(view==="stocks"?" companies)":" stories)"):"");
+  $("h2").textContent=view==="top"?TITLES.top:view==="events"?TITLES[view]+(data?" ("+n+" coming up)":""):TITLES[view]+" · Last "+(range===1?"1 day":range+" days")+(data?" ("+n+(view==="stocks"?" companies)":" stories)"):"");
 }
 function setView(v){view=v;document.querySelectorAll("nav [data-v]").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});render();$("main").scrollTop=0}
 function setRange(r){range=r;document.querySelectorAll("nav [data-r]").forEach(function(b){b.classList.toggle("on",+b.dataset.r===r)});render()}
@@ -358,6 +400,33 @@ $("save").onclick=async function(){
 };
 
 $("f").addEventListener("input",render);
+// PDF for sharing with an AI: built here, saved through the browser's "Save as PDF"
+function makePdf(){
+  if(!data){alert("News is not loaded yet.");return}
+  var p=$("pa")||document.body.appendChild(mk("div"));p.id="pa";p.innerHTML="";
+  function section(title,list){
+    p.appendChild(mk("h2",null,title+" ("+list.length+")"));
+    if(!list.length)p.appendChild(mk("p",null,"None."));
+    list.forEach(function(i,n){
+      var d=mk("div","s");
+      d.appendChild(mk("b",null,(n+1)+". "+(nameOf(i)?nameOf(i)+": ":"")+i.t));
+      d.appendChild(mk("div",null,ist(i.d)+(i.ax?" (first seen)":"")+" | Source: "+(i.s||"-")+(i.off?" | Official filing":"")+(i.ai?(i.str>=3?" | Big":i.str===2?" | Medium":" | Small"):" | Keyword guess only")));
+      if(i.why)d.appendChild(mk("div",null,"Summary: "+i.why));
+      if(i.px)d.appendChild(mk("div",null,"Price Rs "+i.px.p+" ("+i.px.chg+"% on the day), checked "+ist(i.px.got)));
+      if(/^https:\/\//.test(i.l)){var a=mk("a",null,i.l);a.href=i.l;d.appendChild(a)}
+      p.appendChild(d);
+    });
+  }
+  p.appendChild(mk("h1",null,"Stock good news - "+ist(Date.now()/1000)));
+  p.appendChild(mk("p",null,"Request to the AI: for each story, open the link or search the web, give the full news, confirm the original publish date and check it against NSE/BSE filings. Mention risks and bad points. Say clearly if you cannot open or verify something. Do not guess."));
+  p.appendChild(mk("p",null,"Data last updated: "+(data.updated?ist(data.updated):"unknown")));
+  section("Top 3 today",top3().map(function(x){return x.i}));
+  section("All good news, last "+(range===1?"1 day":range+" days"),uniq(data.items.filter(function(i){return inRange(i)&&inView(i,"good")})));
+  var old=document.title;document.title="good-news-"+todayIST();
+  window.print();
+  setTimeout(function(){document.title=old},1000);
+}
+$("pdfBtn").onclick=makePdf;
 document.querySelectorAll("nav [data-v]").forEach(function(b){b.onclick=function(){setView(b.dataset.v)}});
 document.querySelectorAll("nav [data-r]").forEach(function(b){b.onclick=function(){setRange(+b.dataset.r)}});
 render();poll();load();setInterval(load,60000);setInterval(poll,4000);
